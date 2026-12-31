@@ -28,6 +28,8 @@ import org.jenkinsci.plugins.workflow.steps.FlowInterruptedException;
 import org.jenkinsci.plugins.workflow.support.steps.ExecutorStepExecution;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.TestExtension;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
@@ -204,6 +206,7 @@ class RunSnapshotsTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "needs a sleep command, which Windows CI agents may lack")
     void agentRemovedMidShell() throws Exception {
         long saved = ExecutorStepExecution.TIMEOUT_WAITING_FOR_NODE_MILLIS;
         ExecutorStepExecution.TIMEOUT_WAITING_FOR_NODE_MILLIS = 1000;
