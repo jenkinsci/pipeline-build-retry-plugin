@@ -6,7 +6,7 @@ It acts only on Pipeline jobs, multibranch branch jobs included, and only on job
 
 ## Install
 
-1. Install **Pipeline Build Retry** in **Manage Jenkins → Plugins → Available plugins**. The plugin manager also updates the plugins it depends on. Until the plugin is in the Jenkins update center, get it from [GitHub releases](https://github.com/audiocodes/pipeline-build-retry-plugin/releases).
+1. Install **Pipeline Build Retry** in **Manage Jenkins → Plugins → Available plugins**. The plugin manager also updates the plugins it depends on. Until the plugin is in the Jenkins update center, get it from [GitHub releases](https://github.com/jenkinsci/pipeline-build-retry-plugin/releases).
 2. Restart Jenkins when the plugin manager asks. Every update of the plugin needs a restart, because Jenkins does not replace a loaded plugin.
 3. Turn it on per job with `buildRetry(…)` ([Quick start](#1-quick-start)). Installing it changes no job.
 
@@ -401,11 +401,11 @@ Retry chains do not carry over: a build retried by Naginator before the switch c
 
 ## Changelog
 
-Release notes are on [GitHub releases](https://github.com/audiocodes/pipeline-build-retry-plugin/releases).
+Release notes are on [GitHub releases](https://github.com/jenkinsci/pipeline-build-retry-plugin/releases).
 
 ## Issues
 
-Report bugs and ideas in [GitHub issues](https://github.com/audiocodes/pipeline-build-retry-plugin/issues). Include the Jenkins and plugin versions, the job's `buildRetry(…)` options, and the build's `[Build Retry]` log lines; `verbose: true` adds the details behind each decision.
+Report bugs and ideas in [GitHub issues](https://github.com/jenkinsci/pipeline-build-retry-plugin/issues). Include the Jenkins and plugin versions, the job's `buildRetry(…)` options, and the build's `[Build Retry]` log lines; `verbose: true` adds the details behind each decision.
 
 Report security vulnerabilities privately, as described in [SECURITY.md](SECURITY.md), not in a public issue.
 
