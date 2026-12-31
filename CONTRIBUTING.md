@@ -4,7 +4,7 @@ Contributions are welcome: bug reports, ideas, documentation and code. This plug
 
 ## Reporting a bug or an idea
 
-Open a [GitHub issue](https://github.com/audiocodes/pipeline-build-retry-plugin/issues). For a bug, include:
+Open a [GitHub issue](https://github.com/jenkinsci/pipeline-build-retry-plugin/issues). For a bug, include:
 
 - the Jenkins version and the plugin version;
 - the job's `buildRetry(…)` options;
