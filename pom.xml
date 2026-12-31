@@ -59,7 +59,7 @@
         <!-- Test only: antisamy-markup-formatter, reached through the test harness, ships a 2022 sanitizer. -->
         <groupId>com.googlecode.owasp-java-html-sanitizer</groupId>
         <artifactId>owasp-java-html-sanitizer</artifactId>
-        <version>20261103.2</version>
+        <version>20261228.1</version>
       </dependency>
       <dependency>
         <!-- Core's asm 9.9.1 beats asm-api's 9.11.1, so asm alone stayed old; asm-tree and asm-util are at 9.11.1. -->
