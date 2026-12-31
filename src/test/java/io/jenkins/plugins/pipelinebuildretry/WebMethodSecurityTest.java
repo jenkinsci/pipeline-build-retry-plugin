@@ -14,6 +14,7 @@ import hudson.security.AccessDeniedException3;
 import io.jenkins.plugins.pipelinebuildretry.delay.FixedDelay;
 import io.jenkins.plugins.pipelinebuildretry.delay.ListDelay;
 import io.jenkins.plugins.pipelinebuildretry.delay.ProgressiveDelay;
+import java.io.File;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.net.URI;
@@ -126,7 +127,8 @@ class WebMethodSecurityTest {
         List<Class<?>> out = new ArrayList<>();
         try (Stream<Path> files = Files.walk(root.resolve("io/jenkins/plugins/pipelinebuildretry"))) {
             for (Path f : files.filter(p -> p.toString().endsWith(".class")).toList()) {
-                String name = root.relativize(f).toString().replace('/', '.').replaceAll("\\.class$", "");
+                String path = root.relativize(f).toString().replace(File.separatorChar, '.');
+                String name = path.replaceAll("\\.class$", "");
                 out.add(Class.forName(name, false, WebMethodSecurityTest.class.getClassLoader()));
             }
         }
