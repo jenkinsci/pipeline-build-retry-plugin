@@ -6,5 +6,6 @@ unclassified:
     eventsResourceAttributes: deployment.environment.name=test
     eventsServiceName: controller-a
     regexpTimeoutMs: 12345
+    retryCutOffBuilds: false
     sendEvents: true
     sendJobConfig: true

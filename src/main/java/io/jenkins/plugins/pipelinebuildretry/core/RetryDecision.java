@@ -314,6 +314,10 @@ public final class RetryDecision {
         if (s.getPointOfNoReturn() != null) {
             return "point-of-no-return: " + s.getPointOfNoReturn();
         }
+        // A build that brings the controller down would otherwise restart it again and again.
+        if (s.isCutOff() && s.isAfterCutOff()) {
+            return "cut-off-again";
+        }
         if (s.isReplay() && o.isSkipReplays()) {
             return "replay-skipped";
         }

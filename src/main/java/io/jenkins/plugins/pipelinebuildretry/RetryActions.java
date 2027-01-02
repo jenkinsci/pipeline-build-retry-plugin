@@ -35,7 +35,7 @@ final class RetryActions {
 
     private RetryActions() {}
 
-    static Built build(WorkflowRun run, RetryOptions o, Decision d) {
+    static Built build(WorkflowRun run, RetryOptions o, Decision d, boolean cutOff) {
         int next = d.getNextRetryCount();
         WorkflowJob job = run.getParent();
         List<Action> actions = new ArrayList<>();
@@ -61,7 +61,7 @@ final class RetryActions {
         BuildRetryAction parent = run.getAction(BuildRetryAction.class);
         int root = parent != null ? parent.getRootBuildNumber() : run.getNumber();
         actions.add(new BuildRetryAction(
-                next, o.getMaxSchedule(), run.getNumber(), o.isBadge(), root, d.getResult(), d.getAbortKind()));
+                next, o.getMaxSchedule(), run.getNumber(), o.isBadge(), root, d.getResult(), d.getAbortKind(), cutOff));
         return new Built(actions, kept, dropped, parameterNames);
     }
 

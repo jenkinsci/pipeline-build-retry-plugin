@@ -47,6 +47,9 @@ public class BuildRetryGlobalConfiguration extends GlobalConfiguration {
     // Initialized before load(), so a settings file without this field reads as on.
     private boolean enabled = true;
 
+    // Initialized before load(), so a settings file without this field reads as on.
+    private boolean retryCutOffBuilds = true;
+
     private boolean sendEvents;
 
     private boolean sendJobConfig;
@@ -98,6 +101,21 @@ public class BuildRetryGlobalConfiguration extends GlobalConfiguration {
         if (before != enabled) {
             BuildRetryEvents.switchChanged("enabled", before, enabled, sendEvents);
             JobConfigEvents.snapshot("switch-changed");
+        }
+    }
+
+    /** Whether builds a controller restart cut off get their retry decision after startup; on by default. */
+    public boolean isRetryCutOffBuilds() {
+        return retryCutOffBuilds;
+    }
+
+    @DataBoundSetter
+    public void setRetryCutOffBuilds(boolean retryCutOffBuilds) {
+        boolean before = this.retryCutOffBuilds;
+        this.retryCutOffBuilds = retryCutOffBuilds;
+        save();
+        if (before != retryCutOffBuilds) {
+            BuildRetryEvents.switchChanged("retryCutOffBuilds", before, retryCutOffBuilds, sendEvents);
         }
     }
 

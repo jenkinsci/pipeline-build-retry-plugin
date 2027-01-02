@@ -608,4 +608,14 @@ class RetryDecisionTest {
                         .keySet()),
                 "rerunOnAgentLoss looks for agent loss in an unclassified abort");
     }
+
+    @Test
+    void aRetryOfACutOffBuildIsNotRetriedWhenItIsCutOffToo() {
+        assertEquals(
+                "cut-off-again",
+                decide(opts(), snap().cutOff(true).afterCutOff(true)).getReason(),
+                "cut off twice");
+        assertTrue(decide(opts(), snap().cutOff(true)).isWillRetry(), "cut off once");
+        assertTrue(decide(opts(), snap().afterCutOff(true)).isWillRetry(), "the retry failed by itself");
+    }
 }

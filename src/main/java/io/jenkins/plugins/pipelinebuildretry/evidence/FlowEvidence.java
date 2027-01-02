@@ -31,6 +31,7 @@ import org.jenkinsci.plugins.workflow.actions.WorkspaceAction;
 import org.jenkinsci.plugins.workflow.flow.FlowExecution;
 import org.jenkinsci.plugins.workflow.graph.BlockEndNode;
 import org.jenkinsci.plugins.workflow.graph.BlockStartNode;
+import org.jenkinsci.plugins.workflow.graph.FlowEndNode;
 import org.jenkinsci.plugins.workflow.graph.FlowNode;
 import org.jenkinsci.plugins.workflow.graph.StepNode;
 import org.jenkinsci.plugins.workflow.graphanalysis.DepthFirstScanner;
@@ -47,6 +48,8 @@ public final class FlowEvidence {
 
     static final String POST_ACTIONS_STAGE = "Declarative: Post Actions";
     static final String STAGE_STATUS_TAG = "STAGE_STATUS";
+    // The error workflow-cps ends a build with when it cannot resume it.
+    static final String RESUME_FAILED = "Failed to load program";
     private static final int MAX_CAUSE_CHAIN = 20;
     private static final List<Class<?>> AGENT_CONTEXT_TYPES =
             List.of(FilePath.class, Launcher.class, Computer.class, Node.class);
@@ -63,6 +66,7 @@ public final class FlowEvidence {
     private List<String> failedAgents = List.of();
     private List<String> failedAgentLabels = List.of();
     private String errorStepId;
+    private boolean resumeFailed;
     private String error;
 
     private FlowEvidence() {}
@@ -113,6 +117,7 @@ public final class FlowEvidence {
             if (error == null) {
                 continue;
             }
+            out.resumeFailed |= node instanceof FlowEndNode && RESUME_FAILED.equals(error.getMessage());
             errorNodes.add(node);
             for (BlockStartNode block : node.getEnclosingBlocks()) {
                 blocksWithInnerError.add(block.getId());
@@ -318,6 +323,10 @@ public final class FlowEvidence {
             return RetryDecision.TIMEOUT_INTERRUPTION;
         }
         return cause.getClass().getName();
+    }
+
+    public boolean isResumeFailed() {
+        return resumeFailed;
     }
 
     public List<String> getInterruptionCauses() {

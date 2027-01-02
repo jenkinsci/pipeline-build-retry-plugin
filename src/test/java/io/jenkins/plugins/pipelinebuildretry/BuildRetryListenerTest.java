@@ -64,6 +64,19 @@ class BuildRetryListenerTest {
         return r;
     }
 
+    // The log says "Still waiting to schedule task" only after 15 s, so this reads the queue.
+    private static void waitForQueuedAgentRequest(WorkflowJob p) throws Exception {
+        for (int i = 0; i < 300; i++) {
+            for (Queue.Item item : Queue.getInstance().getItems()) {
+                if (item.task != p && item.task.getOwnerTask() == p) {
+                    return;
+                }
+            }
+            Thread.sleep(100);
+        }
+        throw new AssertionError("no agent request queued for " + p.getFullName());
+    }
+
     private static DecidedAction decided(WorkflowRun r) {
         DecidedAction a = r.getAction(DecidedAction.class);
         assertNotNull(a, "decided at the end of #" + r.getNumber());
@@ -215,7 +228,9 @@ class BuildRetryListenerTest {
 
     @Test
     void userAbortIsNeverRetried() throws Exception {
-        WorkflowJob p = job("maxSchedule: 1, delay: fixedDelay(0), rerunIfAborted: 'always'", "sleep 60");
+        WorkflowJob p = job(
+                "maxSchedule: 1, delay: fixedDelay(0), rerunIfAborted: 'always'",
+                "if (currentBuild.number == 1) { sleep 60 }");
         WorkflowRun r = p.scheduleBuild2(0).waitForStart();
         j.waitForMessage("Sleeping for", r);
         r.getExecutor().interrupt(Result.ABORTED, new CauseOfInterruption.UserInterruption("alice"));
@@ -274,7 +289,7 @@ class BuildRetryListenerTest {
                         + "}\n",
                 true));
         WorkflowRun r = p.scheduleBuild2(0).waitForStart();
-        j.waitForMessage("Still waiting to schedule task", r);
+        waitForQueuedAgentRequest(p);
         r.getExecutor().interrupt(Result.ABORTED, new AbandonedPatchsetInterruption());
         j.waitForCompletion(r);
         try {

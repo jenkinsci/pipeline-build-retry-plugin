@@ -184,6 +184,7 @@ final class BuildRetryEvents {
                 .put("build_retry.agent_loss", d.isAgentLoss())
                 .put("build_retry.agent_loss_override", d.isAgentLossOverride())
                 .put("build_retry.counter_reset", d.isCounterReset())
+                .put("build_retry.cut_off", snapshot != null && snapshot.isCutOff())
                 .put("build_retry.never_retry_checked", d.isNeverRetryChecked())
                 .put("build_retry.never_retry_matched", d.getNeverRetryPattern() != null);
         if (d.getNeverRetryPattern() != null) {

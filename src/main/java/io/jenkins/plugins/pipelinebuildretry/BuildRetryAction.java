@@ -17,6 +17,8 @@ public class BuildRetryAction implements BuildBadgeAction, Queue.QueueAction {
     // Null in actions saved before these fields existed.
     private final String parentResult;
     private final String parentAbortKind;
+    // False in actions saved before this field existed.
+    private final boolean afterCutOff;
 
     public BuildRetryAction(int retryCount, int maxRetryCount, int parentBuildNumber) {
         this(retryCount, maxRetryCount, parentBuildNumber, true);
@@ -39,6 +41,26 @@ public class BuildRetryAction implements BuildBadgeAction, Queue.QueueAction {
             int rootBuildNumber,
             String parentResult,
             String parentAbortKind) {
+        this(
+                retryCount,
+                maxRetryCount,
+                parentBuildNumber,
+                badge,
+                rootBuildNumber,
+                parentResult,
+                parentAbortKind,
+                false);
+    }
+
+    public BuildRetryAction(
+            int retryCount,
+            int maxRetryCount,
+            int parentBuildNumber,
+            boolean badge,
+            int rootBuildNumber,
+            String parentResult,
+            String parentAbortKind,
+            boolean afterCutOff) {
         this.retryCount = retryCount;
         this.maxRetryCount = maxRetryCount;
         this.parentBuildNumber = parentBuildNumber;
@@ -46,6 +68,7 @@ public class BuildRetryAction implements BuildBadgeAction, Queue.QueueAction {
         this.rootBuildNumber = rootBuildNumber;
         this.parentResult = parentResult;
         this.parentAbortKind = parentAbortKind;
+        this.afterCutOff = afterCutOff;
     }
 
     /** 1 for the first retry. */
@@ -66,6 +89,11 @@ public class BuildRetryAction implements BuildBadgeAction, Queue.QueueAction {
     /** The first build of this retry chain; the parent for an action saved by an older plugin version. */
     public int getRootBuildNumber() {
         return rootBuildNumber > 0 ? rootBuildNumber : parentBuildNumber;
+    }
+
+    /** True when a controller restart cut the parent off; such a retry, cut off again, is not retried. */
+    public boolean isAfterCutOff() {
+        return afterCutOff;
     }
 
     /** True when the build history shows the retry badge. */
