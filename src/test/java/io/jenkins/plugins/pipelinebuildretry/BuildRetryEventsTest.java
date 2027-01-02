@@ -29,6 +29,7 @@ import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
 import org.jenkinsci.plugins.workflow.job.properties.DisableConcurrentBuildsJobProperty;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
@@ -55,6 +56,12 @@ class BuildRetryEventsTest {
     void setUp(JenkinsRule rule) {
         j = rule;
         EVENTS.clear();
+    }
+
+    // On Windows the sh step's wrapper holds the workspace for up to 3 seconds after the step ends.
+    @AfterEach
+    void deleteWorkspaces() throws Exception {
+        ShellWorkspaces.delete(j);
     }
 
     private WorkflowJob job(String options, String body) throws Exception {

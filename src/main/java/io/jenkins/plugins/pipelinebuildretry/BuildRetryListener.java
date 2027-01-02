@@ -11,6 +11,7 @@ import hudson.model.Run;
 import hudson.model.TaskListener;
 import hudson.model.listeners.RunListener;
 import hudson.model.queue.ScheduleResult;
+import io.jenkins.plugins.pipelinebuildretry.DuplicateCopyGuard.CopyOfAction;
 import io.jenkins.plugins.pipelinebuildretry.core.Decision;
 import io.jenkins.plugins.pipelinebuildretry.core.RetryDecision;
 import io.jenkins.plugins.pipelinebuildretry.core.RetryOptions;
@@ -18,8 +19,12 @@ import io.jenkins.plugins.pipelinebuildretry.core.RunSnapshot;
 import io.jenkins.plugins.pipelinebuildretry.core.ScanPlan;
 import io.jenkins.plugins.pipelinebuildretry.evidence.LogScan;
 import io.jenkins.plugins.pipelinebuildretry.evidence.RunSnapshots;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -49,6 +54,7 @@ public class BuildRetryListener extends RunListener<WorkflowRun> {
     public void onCompleted(WorkflowRun run, @NonNull TaskListener listener) {
         BuildRetryJobProperty property = run.getParent().getProperty(BuildRetryJobProperty.class);
         if (property == null) {
+            notCutOff(run);
             return;
         }
         PrintStream log = listener.getLogger();
@@ -58,6 +64,7 @@ public class BuildRetryListener extends RunListener<WorkflowRun> {
         }
         try {
             if (!BuildRetryGlobalConfiguration.get().isEnabled()) {
+                notCutOff(run);
                 log.println(PREFIX + "retries are turned off on this controller; no decision (an administrator turns"
                         + " them back on with " + BuildRetryGlobalConfiguration.class.getName()
                         + ".get().setEnabled(true) in the script console, or on Manage Jenkins → System)");
@@ -65,7 +72,7 @@ public class BuildRetryListener extends RunListener<WorkflowRun> {
                         run, Decision.noRetry(String.valueOf(run.getResult()), "disabled"), null, "disabled", 0L);
                 return;
             }
-            complete(run, property, log);
+            complete(run, property, log, false);
         } catch (RuntimeException | LinkageError e) {
             LOGGER.log(Level.WARNING, "Retry decision failed for " + run, e);
             log.println(PREFIX + "no retry: internal error " + e.getClass().getName());
@@ -75,7 +82,81 @@ public class BuildRetryListener extends RunListener<WorkflowRun> {
         }
     }
 
-    private void complete(WorkflowRun run, BuildRetryJobProperty property, PrintStream log) {
+    // Ended normally without a decision: a later restart must not take it for a cut-off build.
+    private static void notCutOff(WorkflowRun run) {
+        run.removeActions(AwaitingDecisionAction.class);
+    }
+
+    /** Decides for a build that a controller restart ended, whose onCompleted never fired. */
+    static void completeCutOff(WorkflowRun run) {
+        BuildRetryJobProperty property = run.getParent().getProperty(BuildRetryJobProperty.class);
+        String id = run.getExternalizableId();
+        if (property == null || !IN_FLIGHT.add(id)) {
+            return;
+        }
+        try (PrintStream log = appendToLog(run)) {
+            // onCompleted may have decided since the sweep listed this build.
+            if (run.getAction(DecidedAction.class) != null) {
+                return;
+            }
+            if (run.getResult() == null) {
+                run.setResult(Result.FAILURE);
+            }
+            // The crash can leave half a line, and a line that holds the prefix is skipped by the scans.
+            log.println();
+            log.println(PREFIX + "a controller restart cut this build off; deciding now");
+            LOGGER.info(() -> "Deciding for " + run + ", which a controller restart cut off");
+            if (retriedBeforeRestart(run)) {
+                log.println(PREFIX + "its retry was already queued before the restart");
+                run.addAction(new RetryScheduledAction(ARMED_BY));
+                saveRun(run);
+                return;
+            }
+            try {
+                complete(run, property, log, true);
+            } catch (RuntimeException | LinkageError e) {
+                LOGGER.log(Level.WARNING, "Retry decision failed for " + run, e);
+                log.println(PREFIX + "no retry: internal error " + e.getClass().getName());
+                record(run, Decision.noRetry(String.valueOf(run.getResult()), "internal-error"), null, "error", 0L);
+            }
+        } finally {
+            IN_FLIGHT.remove(id);
+        }
+    }
+
+    // Jenkins no longer opens the log of an ended build; with another log storage only the controller log has it.
+    private static PrintStream appendToLog(WorkflowRun run) {
+        File file = new File(run.getRootDir(), "log");
+        try {
+            return file.isFile()
+                    ? new PrintStream(new FileOutputStream(file, true), false, StandardCharsets.UTF_8)
+                    : new PrintStream(OutputStream.nullOutputStream(), false, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            LOGGER.log(Level.WARNING, "Could not open the log of " + run, e);
+            return new PrintStream(OutputStream.nullOutputStream(), false, StandardCharsets.UTF_8);
+        }
+    }
+
+    // Jenkins saves an ending build only after every listener ran, but the queue is saved at once.
+    private static boolean retriedBeforeRestart(WorkflowRun run) {
+        for (Queue.Item item : Jenkins.get().getQueue().getItems(run.getParent())) {
+            if (isRetryOf(item.getAction(BuildRetryAction.class), run)) {
+                return true;
+            }
+        }
+        for (WorkflowRun b = run.getNextBuild(); b != null; b = b.getNextBuild()) {
+            if (isRetryOf(b.getAction(BuildRetryAction.class), run)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isRetryOf(BuildRetryAction a, WorkflowRun run) {
+        return a != null && a.getParentBuildNumber() == run.getNumber();
+    }
+
+    private static void complete(WorkflowRun run, BuildRetryJobProperty property, PrintStream log, boolean cutOff) {
         String result = String.valueOf(run.getResult() == null ? Result.FAILURE : run.getResult());
         RecordedDecisionAction preview = run.getAction(RecordedDecisionAction.class);
         RetryOptions options = preview != null ? preview.getOptions() : property.toOptions();
@@ -83,10 +164,14 @@ public class BuildRetryListener extends RunListener<WorkflowRun> {
         RunSnapshot snapshot = RunSnapshots.of(run, Result.fromString(result))
                 .alreadyScheduled(run.getAction(RetryScheduledAction.class) != null)
                 .pointOfNoReturn(ponr == null ? null : ponr.getReason());
+        if (cutOff) {
+            snapshot.cutOff(true);
+        }
         warnIfNoGraph(snapshot, log);
         Decision d;
         if (preview != null
                 && !snapshot.isAlreadyScheduled()
+                && !(snapshot.isCutOff() && snapshot.isAfterCutOff())
                 && preview.matches(result, snapshot.getPointOfNoReturn())) {
             d = preview.getDecision();
             log.println(PREFIX + "using the decision recorded by buildRetryDecision()");
@@ -147,7 +232,7 @@ public class BuildRetryListener extends RunListener<WorkflowRun> {
         return ponr == null ? "" : " after the point of no return";
     }
 
-    private Decision decide(WorkflowRun run, RetryOptions options, RunSnapshot snapshot) {
+    private static Decision decide(WorkflowRun run, RetryOptions options, RunSnapshot snapshot) {
         ScanPlan plan = RetryDecision.logScanPlan(options, snapshot);
         if (!plan.isEmpty()) {
             long timeout = options.effectiveRegexpTimeoutMs(
@@ -163,7 +248,8 @@ public class BuildRetryListener extends RunListener<WorkflowRun> {
     }
 
     // D28 order: superseded, not buildable, then queue with the delay counted from now.
-    private void schedule(WorkflowRun run, RetryOptions options, Decision d, RunSnapshot snapshot, PrintStream log) {
+    private static void schedule(
+            WorkflowRun run, RetryOptions options, Decision d, RunSnapshot snapshot, PrintStream log) {
         WorkflowJob job = run.getParent();
         String retry = describeRetry(d);
         if (superseded(run)) {
@@ -183,9 +269,9 @@ public class BuildRetryListener extends RunListener<WorkflowRun> {
             record(run, d, snapshot, "not-buildable", 0L);
             return;
         }
-        RetryActions.Built built = RetryActions.build(run, options, d);
+        RetryActions.Built built = RetryActions.build(run, options, d, snapshot.isCutOff());
+        // Saved only after the queue: saved first, a crash in between would lose the retry for good.
         run.addAction(new RetryScheduledAction(ARMED_BY));
-        saveRun(run);
         Queue queue = Jenkins.get().getQueue();
         ScheduleResult r = queue.schedule2(job, d.getDelaySeconds(), built.actions());
         Queue.Item item = r.getItem();
@@ -235,17 +321,22 @@ public class BuildRetryListener extends RunListener<WorkflowRun> {
             return null;
         }
         for (Queue.Item item : Jenkins.get().getQueue().getItems(run.getParent())) {
-            if (sharesAny(item.getActions(), own)) {
+            if (sharesAny(item.getActions(), own) || isCopyOf(item.getAction(CopyOfAction.class), run)) {
                 return new Copy(item.getId(), 0);
             }
         }
         WorkflowRun newer = run.getNextBuild();
         for (int i = 0; newer != null && i < NEWER_BUILDS_CHECKED; i++, newer = newer.getNextBuild()) {
-            if (sharesAny(newer.getActions(), own)) {
+            if (sharesAny(newer.getActions(), own) || isCopyOf(newer.getAction(CopyOfAction.class), run)) {
                 return new Copy(0L, newer.getNumber());
             }
         }
         return null;
+    }
+
+    // After a restart no objects are shared any more; the copy's marker still names its source.
+    private static boolean isCopyOf(CopyOfAction marker, WorkflowRun run) {
+        return marker != null && marker.getSource() == run.getNumber();
     }
 
     private static boolean sharesAny(List<? extends Action> actions, List<Action> own) {

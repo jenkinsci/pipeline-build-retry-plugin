@@ -33,6 +33,9 @@ public final class RunSnapshot {
     private boolean abortPrevious;
     private String flowGraphError;
     private String errorStepId;
+    private boolean cutOff;
+    private boolean afterCutOff;
+    private boolean resumeFailed;
 
     public String getResult() {
         return result == null ? "SUCCESS" : result;
@@ -177,6 +180,36 @@ public final class RunSnapshot {
     /** The flow node of the step where the error stage's failure started, or null. */
     public String getErrorStepId() {
         return errorStepId;
+    }
+
+    /** True when a controller restart ended the build instead of its own Pipeline. */
+    public boolean isCutOff() {
+        return cutOff;
+    }
+
+    public RunSnapshot cutOff(boolean v) {
+        cutOff = v;
+        return this;
+    }
+
+    /** True when the build is itself the retry of a cut-off build. */
+    public boolean isAfterCutOff() {
+        return afterCutOff;
+    }
+
+    public RunSnapshot afterCutOff(boolean v) {
+        afterCutOff = v;
+        return this;
+    }
+
+    /** True when Jenkins loaded the build after a restart but could not resume its Pipeline. */
+    public boolean isResumeFailed() {
+        return resumeFailed;
+    }
+
+    public RunSnapshot resumeFailed(boolean v) {
+        resumeFailed = v;
+        return this;
     }
 
     public RunSnapshot errorStepId(String v) {

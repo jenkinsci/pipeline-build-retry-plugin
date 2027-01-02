@@ -34,6 +34,7 @@ class BuildRetryGlobalConfigurationTest {
     void configurationAsCodeReadsAndExportsTheSettings(JenkinsConfiguredWithCodeRule j) throws Exception {
         assertEquals(12345, BuildRetryGlobalConfiguration.get().getRegexpTimeoutMs(), "read from YAML");
         assertFalse(BuildRetryGlobalConfiguration.get().isEnabled(), "switch read from YAML");
+        assertFalse(BuildRetryGlobalConfiguration.get().isRetryCutOffBuilds(), "cut-off switch read from YAML");
         assertTrue(BuildRetryGlobalConfiguration.get().isSendEvents(), "events read from YAML");
         assertTrue(BuildRetryGlobalConfiguration.get().isSendJobConfig(), "job list read from YAML");
         assertEquals(
@@ -45,7 +46,7 @@ class BuildRetryGlobalConfigurationTest {
         assertEquals(
                 "enabled: false\neventsCredentialsId: \"events-token\"\neventsEndpoint: \"https://collector.example:4318\"\n"
                         + "eventsResourceAttributes: \"deployment.environment.name=test\"\n"
-                        + "eventsServiceName: \"controller-a\"\nregexpTimeoutMs: 12345\nsendEvents: true\nsendJobConfig: true",
+                        + "eventsServiceName: \"controller-a\"\nregexpTimeoutMs: 12345\nretryCutOffBuilds: false\nsendEvents: true\nsendJobConfig: true",
                 Util.toYamlString(node).trim(),
                 "exported under its symbol");
     }
@@ -55,6 +56,7 @@ class BuildRetryGlobalConfigurationTest {
         BuildRetryGlobalConfiguration c = BuildRetryGlobalConfiguration.get();
         assertEquals(30000, c.getRegexpTimeoutMs(), "default");
         assertTrue(c.isEnabled(), "on by default");
+        assertTrue(c.isRetryCutOffBuilds(), "cut-off builds retried by default");
         assertFalse(c.isSendEvents(), "events off by default");
         assertFalse(c.isSendJobConfig(), "job list off by default");
         assertEquals("jenkins", c.getEventsServiceName(), "default service name");
@@ -64,11 +66,13 @@ class BuildRetryGlobalConfigurationTest {
         c.setRegexpTimeoutMs(777);
         c.setSendEvents(true);
         c.setSendJobConfig(true);
+        c.setRetryCutOffBuilds(false);
         c.setEnabled(false);
         assertFalse(new BuildRetryGlobalConfiguration().isEnabled(), "the setter saves");
         j.configRoundtrip();
         assertEquals(777, BuildRetryGlobalConfiguration.get().getRegexpTimeoutMs(), "kept by the form");
         assertFalse(BuildRetryGlobalConfiguration.get().isEnabled(), "switch kept by the form");
+        assertFalse(BuildRetryGlobalConfiguration.get().isRetryCutOffBuilds(), "cut-off switch kept by the form");
         assertTrue(BuildRetryGlobalConfiguration.get().isSendEvents(), "events kept by the form");
         assertTrue(BuildRetryGlobalConfiguration.get().isSendJobConfig(), "job list kept by the form");
         assertEquals(
@@ -81,6 +85,7 @@ class BuildRetryGlobalConfigurationTest {
         BuildRetryGlobalConfiguration reloaded = new BuildRetryGlobalConfiguration();
         assertEquals(777, reloaded.getRegexpTimeoutMs(), "saved to disk");
         assertFalse(reloaded.isEnabled(), "switch saved to disk");
+        assertFalse(reloaded.isRetryCutOffBuilds(), "cut-off switch saved to disk");
         assertTrue(reloaded.isSendJobConfig(), "job list saved to disk");
     }
 

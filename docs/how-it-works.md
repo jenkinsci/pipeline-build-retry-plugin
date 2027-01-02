@@ -12,8 +12,9 @@ Pictures of what the plugin does in common situations. The rules, option names a
 8. [A point of no return](#8-a-point-of-no-return)
 9. [A newer build under `abortPrevious`](#9-a-newer-build-under-abortprevious)
 10. [Dry run and the controller's off switch](#10-dry-run-and-the-controllers-off-switch)
-11. [Where the options come from](#11-where-the-options-come-from)
-12. [Events](#12-events)
+11. [A build cut off by a controller restart](#11-a-build-cut-off-by-a-controller-restart)
+12. [Where the options come from](#12-where-the-options-come-from)
+13. [Events](#13-events)
 
 ## 1. A build's life with retries
 
@@ -55,6 +56,7 @@ build with buildRetry ends
   |-- a retry already scheduled for this build? -- yes --> no retry (already-scheduled)
   |-- options invalid? --------------------------- yes --> no retry (invalid-config: ...)
   |-- point of no return passed (section 8)? ----- yes --> no retry (point-of-no-return: ...)
+  |-- cut off by a restart again (section 11)? --- yes --> no retry (cut-off-again)
   |-- a Replay, with skipReplays on? ------------- yes --> no retry (replay-skipped)
   |-- the result:
   |      SUCCESS --------------------------------------> no retry (success)
@@ -277,7 +279,35 @@ Turning the switch off leaves retries already in the queue where they are. Use `
 
 README: [Global configuration](../README.md#7-global-configuration), [Recipes](../README.md#8-recipes).
 
-## 11. Where the options come from
+## 11. A build cut off by a controller restart
+
+Jenkins stops while #41 runs or ends.
+
+```text
+Jenkins starts again
+  |
+  |-- #41 resumes ------------> it ends later and is decided as usual (section 2)
+  |
+  |-- #41 cannot go on, Jenkins shows it as failed
+        |
+        |  about 30 seconds after startup
+        v
+      marked by the plugin while it ran, started in the last 24 hours,
+      no decision yet, no retry of it queued or started?
+        |
+        |-- no ---------------> left alone
+        |
+        |-- yes, and #41 is itself the retry of a cut-off build
+        |                  ---> no retry (cut-off-again)
+        v
+      decided as usual (section 2); log of #41:
+      a controller restart cut this build off; deciding now
+      FAILURE → retry 1/3 in 300s
+```
+
+README: [Builds cut off by a controller restart](../README.md#builds-cut-off-by-a-controller-restart).
+
+## 12. Where the options come from
 
 The Jenkinsfile and the job's configuration page write the same job setting, and the plugin reads it when each build ends. Use one source per job.
 
@@ -297,7 +327,7 @@ Job page      "Retry build after failure"  ---+         |
 
 README: [Quick start](../README.md#1-quick-start), [Jenkinsfile checklist](../README.md#10-jenkinsfile-checklist).
 
-## 12. Events
+## 13. Events
 
 With `sendEvents` on and an events endpoint set, each moment of a retry chain sends one event over OTLP/HTTP. With `maxSchedule: 2`, where the second retry passes:
 

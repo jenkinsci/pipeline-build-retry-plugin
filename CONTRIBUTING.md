@@ -23,6 +23,7 @@ mvn verify
 - `mvn verify` runs everything: the tests (several minutes, most start a real Jenkins), Spotless, SpotBugs, the enforcer rules and Javadoc. It must end green, with SpotBugs at 0.
 - Spotless formatting is enforced, so run `mvn spotless:apply` first.
 - For a quick loop on one class: `mvn -Dtest=RetryDecisionTest -Dmaven.javadoc.skip=true verify`. Run a full `mvn verify` before you open a pull request.
+- To run the event tests with the newest OpenTelemetry API plugin: `mvn -U -Potel-latest '-Dtest=**/events/*Test,*Events*Test' test`. The profile is for tests only and refuses to package the plugin.
 - To try the plugin in a local Jenkins: `mvn hpi:run`.
 
 The code layout, the design decisions and the rules for changing them are in [AGENTS.md](AGENTS.md).

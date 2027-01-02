@@ -71,6 +71,15 @@ class FailureFactsTest {
                                         List.of(
                                                 "com.sonyericsson.hudson.plugins.gerrit.trigger.hudsontrigger.AbandonedPatchsetInterruption"))));
         assertEquals("controller-restart", cls(failed().errorClasses(List.of(FailureFacts.NONRESUMABLE))));
+        assertEquals("controller-restart", cls(failed().cutOff(true)), "cut off with no error of its own");
+        assertEquals(
+                "script-failure",
+                cls(failed().cutOff(true).errorClasses(List.of("hudson.AbortException"))),
+                "failed, then cut off while ending");
+        assertEquals(
+                "controller-restart",
+                cls(failed().resumeFailed(true).errorClasses(List.of("hudson.AbortException"))),
+                "could not resume");
         assertEquals(
                 "agent-oom",
                 cls(aborted().errorClasses(List.of(CLOSED)).failedAgentReasons(Map.of("pod-1", List.of("OOMKilled")))),

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import hudson.console.AnnotatedLargeText;
 import hudson.model.Result;
+import io.jenkins.plugins.pipelinebuildretry.ShellWorkspaces;
 import io.jenkins.plugins.pipelinebuildretry.core.FailureFacts;
 import io.jenkins.plugins.pipelinebuildretry.core.RunSnapshot;
 import java.io.IOException;
@@ -15,6 +16,7 @@ import java.util.List;
 import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
@@ -29,6 +31,12 @@ class FailureLineTest {
     @BeforeEach
     void setUp(JenkinsRule rule) {
         j = rule;
+    }
+
+    // On Windows the sh step's wrapper holds the workspace for up to 3 seconds after the step ends.
+    @AfterEach
+    void deleteWorkspaces() throws Exception {
+        ShellWorkspaces.delete(j);
     }
 
     private FailureFacts.Step step(String script) throws Exception {

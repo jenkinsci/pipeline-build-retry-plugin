@@ -60,6 +60,9 @@ public final class RunSnapshots {
                 .failedStageIds(graph.getFailedStageIds())
                 .stageErrorLines(graph.getStageErrorLines())
                 .errorStepId(graph.getErrorStepId())
+                .resumeFailed(graph.isResumeFailed())
+                .cutOff(graph.isResumeFailed())
+                .afterCutOff(counter != null && counter.isAfterCutOff())
                 .abortPrevious(concurrency != null && concurrency.isAbortPrevious())
                 .flowGraphError(graph.getError());
     }

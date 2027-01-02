@@ -52,7 +52,9 @@ public final class FailureFacts {
                 || causes.stream().anyMatch(RetryDecision.SUPERSEDED_INTERRUPTIONS::contains)) {
             return "superseded";
         }
-        if (s.getErrorClasses().contains(NONRESUMABLE)) {
+        if (s.getErrorClasses().contains(NONRESUMABLE)
+                || (s.isCutOff() && s.getErrorClasses().isEmpty())
+                || s.isResumeFailed()) {
             return "controller-restart";
         }
         if (RetryDecision.k8sIgnored(s) && reasons(s).contains("OOMKilled")) {

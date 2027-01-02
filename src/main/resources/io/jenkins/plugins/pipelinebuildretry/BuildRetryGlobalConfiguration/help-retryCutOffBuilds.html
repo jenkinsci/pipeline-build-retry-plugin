@@ -1,0 +1,5 @@
+<div>
+<p>On by default. When Jenkins crashes, some running builds cannot be resumed: they stay failed, and no retry decision was ever made for them. With this on, the plugin makes that decision about 30 seconds after startup, with the job's own options: result, patterns, retry limit, delay and point of no return.</p>
+<p>Only a build that the plugin marked while it ran, and that started in the last 24 hours, is taken. A retry of such a build that is cut off again is not retried. Builds that Jenkins resumes are not affected.</p>
+<p>It also needs <b>Retry builds on this controller</b>. Builds found at a startup while either is off are never retried later.</p>
+</div>
